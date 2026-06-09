@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traductor de Estudio - Verbos y Vocabulario</title>
+    <style>
+        /* Colores y Estilos Generales */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            color: #334e68;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #102a43;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-align: center;
+        }
+
+        .translator-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        }
+
+        .box {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #627d98;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border: 2px solid #bcccdc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            background-color: #f8fafc;
+            color: #102a43;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #486581;
+            background-color: white;
+        }
+
+        .output-box {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border: 2px solid #bcccdc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            background-color: #f0f4f8;
+            color: #102a43;
+            min-height: 56px;
+        }
+
+        .meanings-list {
+            margin: 0;
+            padding-left: 20px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        /* Sección de Audio */
+        .audio-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #486581;
+        }
+
+        .audio-btn {
+            background-color: #e4e9f0;
+            border: none;
+            color: #486581;
+            padding: 8px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s;
+        }
+
+        .audio-btn:hover {
+            background-color: #d0d7e1;
+            color: #102a43;
+        }
+
+        /* Botón Desplegable */
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: #627d98;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 0;
+            font-weight: bold;
+        }
+
+        .toggle-btn:hover {
+            color: #102a43;
+        }
+
+        /* Bloque de Detalles / Conjugaciones */
+        .extra-info {
+            display: none;
+            background-color: #e6fffa;
+            border: 1px solid #b2f5ea;
+            border-radius: 8px;
+            padding: 15px;
+            color: #234e52;
+        }
+
+        .extra-info h4 {
+            margin: 12px 0 6px 0;
+            color: #1c3d5a;
+            border-bottom: 1px solid #b2f5ea;
+            padding-bottom: 4px;
+        }
+        .extra-info h4:first-child { margin-top: 0; }
+
+        .extra-info ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .extra-info li {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Traductor de Inglés</h1>
+
+    <div class="translator-container">
+        <div class="box">
+            <label for="english-input">Inglés (Una palabra o verbo compuesto)</label>
+            <input type="text" id="english-input" placeholder="Ej: fathom, get up, book, run, throw away..." oninput="procesarEntrada()">
+        </div>
+
+        <div class="audio-section">
+            <span style="font-weight: bold; color: #486581; font-size: 0.9rem;">🇺🇸 Pronunciación:</span>
+            <button class="audio-btn" onclick="hablar(1.0)">🔊 Normal</button>
+            <button class="audio-btn" onclick="hablar(0.6)">🐢 Lento</button>
+        </div>
+
+        <div class="box">
+            <button class="toggle-btn" onclick="toggleInfo()">
+                <span id="arrow">▼</span> Ver detalles, conjugaciones y ejemplos
+            </button>
+            
+            <div id="extra-box" class="extra-info">
+                <h4>Estructura Gramatical:</h4>
+                <p id="word-structure">Escribe para analizar...</p>
+                
+                <h4>Ejemplos Prácticos de Estudio:</h4>
+                <ul id="examples-list">
+                    <li>Aquí verás oraciones en positivo, negativo y pregunta.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="box">
+            <label>Significados en Español</label>
+            <div id="spanish-output" class="output-box">Esperando palabra...</div>
+        </div>
+    </div>
+
+    <script>
+        let temporizador;
+
+        function procesarEntrada() {
+            clearTimeout(temporizador);
+            temporizador = setTimeout(ejecutarTraduccionEstudio, 400); // Evita sobrecarga mientras escribes
+        }
+
+        async function ejecutarTraduccionEstudio() {
+            const input = document.getElementById('english-input').value.trim();
+            const inputMin = input.toLowerCase();
+            const output = document.getElementById('spanish-output');
+            const structure = document.getElementById('word-structure');
+            const examplesList = document.getElementById('examples-list');
+
+            if (input === "") {
+                output.innerHTML = "Esperando palabra...";
+                structure.innerText = "Escribe para analizar...";
+                examplesList.innerHTML = "<li>Aquí verás oraciones en positivo, negativo y pregunta.</li>";
+                return;
+            }
+
+            output.innerHTML = "Buscando significados...";
+
+            try {
+                // Consultamos el diccionario extendido multi-respuesta de Google
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=es&dt=at&dt=t&q=${encodeURIComponent(inputMin)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                
+                let significados = [];
+
+                // Extraer la traducción principal
+                if (data && data[0] && data[0][0] && data[0][0][0]) {
+                    significados.push(data[0][0][0].trim());
+                }
+
+                // Extraer todos los significados alternativos adicionales si existen en el sistema
+                if (data && data[5] && data[5][0] && data[5][0][2]) {
+                    const alternativas = data[5][0][2];
+                    alternativas.forEach(alt => {
+                        let palabraAlt = alt[0].trim();
+                        if (!significados.includes(palabraAlt)) {
+                            significados.push(palabraAlt);
+                        }
+                    });
+                }
+
+                // Si por alguna razón da un resultado vacío o erróneo en términos específicos
+                if (significados.length === 0 || significados[0].toLowerCase() === "hz." || significados[0].toLowerCase() === "bz.") {
+                    if (inputMin === "fathom") significados = ["Comprender", "Desentrañar", "Profundizar", "Braza (medida)"];
+                    else significados = ["Traducción no encontrada"];
+                }
+
+                // Mostrar todos los significados encontrados en formato de lista limpia
+                let htmlLista = "<ol class='meanings-list'>";
+                significados.forEach(sig => {
+                    htmlLista += `<li><strong>${sig.toLowerCase()}</strong></li>`;
+                });
+                htmlLista += "</ol>";
+                output.innerHTML = htmlLista;
+
+                // Definir la base principal para los ejemplos gramaticales
+                const palabraBaseSignificado = significados[0].toLowerCase();
+
+                // Analizar si es una palabra sola o un Phrasal Verb (get up, throw away)
+                const esCompuesto = inputMin.includes(" ");
+                let tipoGramatical = esCompuesto ? "Verbo Compuesto (Phrasal Verb)" : "Vocabulario / Verbo o Sustantivo";
+
+                // Desglose de tiempos dinámicos predictivos
+                let present = inputMin;
+                let past = esCompuesto ? inputMin.split(" ")[0] + "ed " + inputMin.split(" ").slice(1).join(" ") : inputMin + "ed";
+                let gerund = esCompuesto ? inputMin.split(" ")[0] + "ing " + inputMin.split(" ").slice(1).join(" ") : inputMin + "ing";
+
+                // Correcciones gramaticales exactas para verbos irregulares comunes y compuestos del inglés
+                if (inputMin.startsWith("get ")) {
+                    const particula = inputMin.replace("get ", "");
+                    present = `get ${particula}`; past = `got ${particula}`; gerund = `getting ${particula}`;
+                } else if (inputMin.startsWith("go ")) {
+                    const particula = inputMin.replace("go ", "");
+                    present = `go ${particula}`; past = `went ${particula}`; gerund = `going ${particula}`;
+                } else if (inputMin === "eat") {
+                    present = "eat"; past = "ate"; gerund = "eating";
+                } else if (inputMin === "run") {
+                    present = "run"; past = "ran"; gerund = "running";
+                } else if (inputMin === "go") {
+                    present = "go"; past = "went"; gerund = "going";
+                } else if (inputMin === "get") {
+                    present = "get"; past = "got"; gerund = "getting";
+                }
+
+                structure.innerHTML = `<strong>Categoría:</strong> ${tipoGramatical}<br>
+                • <strong>Forma Base / Presente:</strong> ${present}<br>
+                • <strong>Pasado Simple:</strong> ${past}<br>
+                • <strong>Gerundio (-ing):</strong> ${gerund}`;
+
+                // Oraciones estructuradas con la palabra o phrasal verb exacto
+                examplesList.innerHTML = `
+                    <li><strong>(+) Positivo:</strong> It is important to <u>${present}</u>. (Es importante ${palabraBaseSignificado}).</li>
+                    <li><strong>(-) Negativo:</strong> Please, do not <u>${present}</u>. (Por favor, no ${palabraBaseSignificado}).</li>
+                    <li><strong>(?) Pregunta:</strong> When did you <u>${present}</u>? (¿Cuándo ${palabraBaseSignificado}iste?).</li>
+                `;
+
+            } catch (e) {
+                output.innerText = "Error al conectar con la base de datos.";
+            }
+        }
+
+        function hablar(velocidad) {
+            const texto = document.getElementById('english-input').value.trim();
+            if (texto !== "") {
+                window.speechSynthesis.cancel();
+                const mensaje = new SpeechSynthesisUtterance(texto);
+                mensaje.lang = 'en-US'; 
+                mensaje.rate = velocidad;
+                window.speechSynthesis.speak(mensaje);
+            }
+        }
+
+        function toggleInfo() {
+            const extraBox = document.getElementById('extra-box');
+            const arrow = document.getElementById('arrow');
+            if (extraBox.style.display === "block") {
+                extraBox.style.display = "none";
+                arrow.innerText = "▼";
+            } else {
+                extraBox.style.display = "block";
+                arrow.innerText = "▲";
+            }
+        }
+    </script>
+</body>
+</html>
